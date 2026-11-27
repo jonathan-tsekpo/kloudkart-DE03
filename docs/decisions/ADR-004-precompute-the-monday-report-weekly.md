@@ -18,18 +18,18 @@ I wrote the report as one query that computes every figure in a single pass over
 
 - **How it would work:** move the database to more powerful hardware.
 - **Why it is attractive:** no code changes; quick to approve.
-- **Why rejected:** written as one pass, the full report runs in 1.73 s live on an ordinary laptop. The 40 minutes is the query, not the machine; a bigger server is a monthly bill that leaves a slow query slow — and the brief rules out new cost.
+- **Why rejected:** written as one pass, the full report runs in 0.62 s live on an ordinary laptop. The 40 minutes is the query, not the machine; a bigger server is a monthly bill that leaves a slow query slow — and the brief rules out new cost.
 
 ### Alternative B: a live view only, no precomputed copy
 
 - **How it would work:** Adwoa queries the one-pass view directly.
 - **Why it is attractive:** always current; nothing to refresh.
-- **Why rejected:** 1.73 s is acceptable today but grows with every order; the precomputed read is 21.5 ms and stays flat.
+- **Why rejected:** 0.62 s is acceptable today but grows with every order; the precomputed read is 5.2 ms and stays flat.
 
 ### Alternative C: plain refresh instead of concurrent refresh
 
 - **How it would work:** rebuild the copy with an exclusive lock.
-- **Why it is attractive:** 3–4× faster (1.57 s vs 5.74 s).
+- **Why it is attractive:** 3–4× faster (0.90 s vs 2.83 s).
 - **Why rejected:** nobody can read the report while it rebuilds. Concurrent refresh costs more time but never blocks the people waiting for it.
 
 ### Alternative D: more indexes
@@ -40,8 +40,8 @@ I wrote the report as one query that computes every figure in a single pass over
 
 ## Consequences
 
-- **What this buys:** report read in 21.5 ms; top-100 in 21.0 ms; one customer's running totals 202 ms → 0.25 ms; one product's trail 102 ms → 1.9 ms.
-- **What this costs:** the report is as old as its last refresh; 5.7 s of database time per weekly refresh; 1,000 order inserts 24.4 ms → 25.4 ms (+4%) for index maintenance.
+- **What this buys:** report read in 5.2 ms; top-100 in 6.5 ms; one customer's running totals 42.9 ms → 0.44 ms; one product's trail 27.0 ms → 0.50 ms.
+- **What this costs:** the report is as old as its last refresh; 2.83 s of database time per weekly refresh; 1,000 order inserts 24.4 ms → 25.4 ms (+4%) for index maintenance.
 - **What it costs the client if I am wrong:** figures refreshed Monday 06:00 miss orders placed after that until the next refresh — fine for a weekly spending review, wrong for anything sold against live stock (stock views are live, not precomputed).
 - **What would make me revisit this:** a need for same-day figures (refresh more often — seconds each time), or refresh time growing towards minutes.
 

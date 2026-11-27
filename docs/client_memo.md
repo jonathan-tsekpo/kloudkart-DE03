@@ -13,7 +13,7 @@ Fourteen products had sold 27 more units than existed — proof the overselling 
 | What you asked for | Status | Evidence |
 |---|---|---|
 | Two customers racing for the last unit: exactly one gets it, the other a clear "out of stock" | Done | Your own test, run unmodified: 25 out of 25 rounds; 400 buyers for 50 units → exactly 50 sold, none oversold, in about 5 seconds |
-| Monday report in seconds | Done — opens in about a fiftieth of a second; rebuilt weekly in about six seconds | Timings on an ordinary laptop, full data |
+| Monday report in seconds | Done — opens in about a two-hundredth of a second; rebuilt weekly in about three seconds | Timings on an ordinary laptop, full data |
 | Low stock at a glance through every category level | Done — about a tenth of a second, however many levels are added | Same |
 | A trail of every stock movement | Done — every sale, delivery, correction and even hand edits are recorded with a reason | Test result above; history view |
 
@@ -25,7 +25,7 @@ Fourteen products had sold 27 more units than existed — proof the overselling 
 
 1. A physical stock count, then reset the system to match it.
 2. Merge the 533 duplicate customer records (same name and email).
-3. Adwoa runs the new data-health check each Monday before reading the report — one line, two seconds.
+3. Adwoa runs the new Monday early-warning check — one line shows whether the numbers can be trusted, one shows which products will run out in the next two weeks.
 
 ## What I could not stand behind
 

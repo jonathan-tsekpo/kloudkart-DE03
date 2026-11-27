@@ -36,7 +36,7 @@ I built `low_stock_rollup` as a recursive query that walks the tree to whatever 
 
 - **What this buys:** low stock at a glance for every category at any depth, in 70–120 ms for the whole tree; a companion view `low_stock_products` lists the products with their full category path.
 - **What this costs:** a slightly longer query to maintain than a fixed join.
-- **What it costs the client if I am wrong:** a loop in the tree would be cut off at 20 levels rather than reported; the cycle check in the diagnosis returned none.
+- **What it costs the client if I am wrong:** a loop in the tree hides its products from the rollup — this happened (F-12: Seasonal Promotions ↔ Promotions hid 3 low-stock products) and was caught by the rollup's own check (top-level total 1,930 vs 1,933); the loop was fixed and `data_health` now reports any category unreachable from the top.
 - **What would make me revisit this:** a tree deeper than 20 levels, or categories with more than one parent.
 
 ## What this survives
