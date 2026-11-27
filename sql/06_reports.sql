@@ -47,6 +47,7 @@ CREATE OR REPLACE VIEW monday_customer_report_live AS
 WITH params AS (
     SELECT date_trunc('month', max(order_date)) AS last_month
       FROM orders
+     WHERE status = 'completed'      -- anchor on the latest completed sale
 ),
 per_customer AS (
     SELECT o.customer_id,

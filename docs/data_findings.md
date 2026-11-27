@@ -26,7 +26,7 @@ The two highest-risk findings are **negative stock** and **inconsistent order-st
 - **How I detected it:** queried for `stock_quantity < 0` (check 10; costing section 11).
 - **Scale:** 14 products, 27 units.
 - **Business impact:** 27 units were sold despite not being available, potentially requiring refunds or customer follow-up. For 13 of the 14 products, the negative balance agrees with the inventory log, providing evidence that overselling occurred. The negative balances also prevented the database from enforcing a non-negative-stock constraint.
-- **Action taken:** reset each affected balance to 0 and recorded a `correction` movement with a reason; added the CHECK constraint; and implemented `place_order()` to prevent overselling (ADR-001).
+- **WHat I did about:** reset each affected balance to 0 and recorded a `correction` movement with a reason; added the CHECK constraint; and implemented `place_order()` to prevent overselling (ADR-001).
 - **Residual risk:** customers may still be owed goods or refunds for those units. A physical count is needed to confirm current stock.
 
 ### F-02: Inconsistent order-status values — Severity: High
