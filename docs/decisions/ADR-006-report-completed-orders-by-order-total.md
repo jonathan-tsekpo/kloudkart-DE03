@@ -16,7 +16,7 @@ I report spend as `orders.total_amount` for completed orders only, with statuses
 |---|---|
 | Which statuses count | `completed` only (`complete` = `completed`; case and spacing ignored) |
 | Header total or line items | Header total |
-| Trailing 12 months | The 12 calendar months ending with the latest completed order in the data |
+| Trailing 12 months | The 12 calendar months ending with the latest month of normal trading volume (≥ 10% of the median month's completed orders) — so the 24 stray-dated orders (F-11) cannot move it; in live use this is simply the current month |
 | Top-100 ties | `RANK()` — anyone tied at 100th is included |
 | Running-total order | Order time, then order number, row by row |
 | Orders whose customer is missing | Kept as "(unknown customer)" |
@@ -43,11 +43,17 @@ I report spend as `orders.total_amount` for completed orders only, with statuses
 - **Why it is attractive:** every row has a name.
 - **Why rejected:** silently removes 388,780.89 of completed spend from the reporting window.
 
+### Alternative D: anchor the 12-month window on the latest order date
+
+- **How it would work:** the window ends in the month of the most recent order.
+- **Why it is attractive:** simplest rule; correct when dates are clean.
+- **Why rejected:** testing moved the window to August 2027 and then to October 2026 because stray-dated orders are not representative of normal trading and can shift the window away from the latest month with meaningful activity.
+
 ## Consequences
 
 - **What this buys:** one consistent definition behind every figure in the report.
 - **What this costs:** shipped orders do not appear in spend until completed.
-- **What it costs the client if I am wrong:** where a header is wrong and its lines right, that order is misstated — bounded at 3.48M net across all time, 62,928 in the last 12 months.
+- **What it costs the client if I am wrong:** where a header is wrong and its lines right, that order is misstated — 2,365 orders in the report's window, net 3.27M (3.48M across all time). Payment records would settle it.
 - **What would make me revisit this:** Nana's own definition of spend, or payment records that show which total is right.
 
 ## What this survives

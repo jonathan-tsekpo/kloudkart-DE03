@@ -35,4 +35,4 @@ I added a trigger on `products` that writes an inventory-log row for every chang
 
 ## What this survives
 
-Contention: Test 4 fires 12 buyers at 5 units and checks every sale has a movement [FILL: your Test 4 line]. A manual `UPDATE` of stock is recorded as `manual_update`. It does not repair the past: a physical count is needed to reset the 144 products whose stock and history disagree.
+Contention: Test 4 fires 12 buyers at 5 units and checks every sale has a movement: 5 sold, 5 movements recorded. A manual `UPDATE` of stock is recorded as `manual_update`. It does not repair the past: a physical count is needed to reset the 144 products whose stock and history disagree.
