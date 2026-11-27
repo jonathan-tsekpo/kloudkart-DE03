@@ -1,0 +1,14 @@
+# supplied extract — do not republish the dataset unless your programme allows it
+data/
+__pycache__/
+*.pyc
+
+.vscode/
+workbench.sql
+kloudkart.session.sql
+test_connection.py
+
+.vscode/
+workbench.sql
+kloudkart.session.sql
+test_connection.py
