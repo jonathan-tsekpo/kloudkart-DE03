@@ -96,3 +96,57 @@ SELECT check_group, check_name, issue_count,
        now() AS checked_at
   FROM checks
  ORDER BY seq;
+
+
+-- =====================================================================
+-- reorder_priority — "what do I reorder first?" (part 2 of the improvement)
+--
+-- For every product that sold in the last 30 trading days: its average
+-- daily sales, and how many days its current stock will last at that
+-- rate. Sorted so the products about to run out come first.
+--
+--     SELECT * FROM reorder_priority WHERE days_of_stock_left <= 14;
+--
+-- Worth to Nana: "low stock" says a number is small; this says which
+-- products will actually run out, and when — the list to act on before
+-- a flash sale. Built on the inventory log's sale movements.
+-- Window: the 30 days ending with the latest day of normal sales volume
+-- (>= 10% of a typical day), so stray or future-dated movements and test
+-- sales cannot move it — the same rule as the Monday report.
+-- =====================================================================
+CREATE OR REPLACE VIEW reorder_priority AS
+WITH daily AS (
+    SELECT created_at::date AS sale_day, count(*) AS sale_movements
+      FROM inventory_log
+     WHERE reason = 'sale'
+       AND created_at <= now()
+     GROUP BY 1
+),
+anchor AS (
+    SELECT max(sale_day) AS last_day
+      FROM daily
+     WHERE sale_movements >= 0.10 * (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_movements)
+                                       FROM daily)
+),
+velocity AS (
+    SELECT il.product_id,
+           -sum(il.change_qty) / 30.0 AS units_per_day
+      FROM inventory_log il
+     CROSS JOIN anchor a
+     WHERE il.reason = 'sale'
+       AND il.created_at >= a.last_day - 29
+       AND il.created_at <  a.last_day + 1
+     GROUP BY il.product_id
+)
+SELECT p.product_id,
+       p.product_name,
+       p.stock_quantity,
+       round(v.units_per_day, 2)                              AS avg_daily_sales_30d,
+       CASE WHEN v.units_per_day > 0
+            THEN round(p.stock_quantity / v.units_per_day, 1)
+       END                                                    AS days_of_stock_left,
+       (SELECT last_day FROM anchor)                          AS sales_window_ends
+  FROM products p
+  JOIN velocity v ON v.product_id = p.product_id
+ WHERE v.units_per_day > 0
+ ORDER BY days_of_stock_left, v.units_per_day DESC;
