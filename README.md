@@ -105,6 +105,4 @@ SELECT * FROM stock_audit_trail WHERE product_id = 5391 ORDER BY created_at;
 | Negative-stock products | 14 → **0** |
 | Non-standard order statuses | 116,394 → **0** |
 
-## Use of AI
 
-[FILL: one line in your own words.]
