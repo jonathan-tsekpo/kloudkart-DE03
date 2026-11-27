@@ -1,7 +1,7 @@
 -- =====================================================================
 -- improvement.sql — one improvement beyond the brief (Deliverable 5)
 --
--- data_health: the 22 integrity checks from the diagnosis, saved as a
+-- data_health: 18 checks from the diagnosis, saved as a
 -- view, so Adwoa can run ONE line every Monday before trusting the report:
 --
 --     SELECT * FROM data_health WHERE issue_count > 0;

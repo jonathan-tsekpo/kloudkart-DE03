@@ -12,6 +12,7 @@ Kloud Kart (Accra, ~4,000 orders/day) was overselling its stock and waiting 40 m
 | 2 | Working SQL solution | [`run_all.sql`](run_all.sql) + [`sql/`](sql/) |
 | 3 | Key decisions | [`docs/decisions/`](docs/decisions/) — six ADRs (below) |
 | — | Measurement report | [`docs/measurement_report.md`](docs/measurement_report.md) |
+| — | Raw evidence | [`evidence/`](evidence/) |
 | 4 | Memo to Nana | [`docs/client_memo.md`](docs/client_memo.md) |
 | 5 | Improvement beyond the brief | [`docs/improvement.md`](docs/improvement.md) + [`sql/08_improvement.sql`](sql/08_improvement.sql) |
 
@@ -25,7 +26,6 @@ Kloud Kart (Accra, ~4,000 orders/day) was overselling its stock and waiting 40 m
 | [ADR-004](docs/decisions/ADR-004-precompute-the-monday-report-weekly.md) | Compute the Monday report in one pass and precompute it weekly |
 | [ADR-005](docs/decisions/ADR-005-walk-the-category-tree-recursively.md) | Roll low stock up the category tree with a recursive query, no fixed depth |
 | [ADR-006](docs/decisions/ADR-006-report-completed-orders-by-order-total.md) | Count spend as the order total of completed orders |
-| — | Raw evidence | [`evidence/`](evidence/) |
 
 ## Nana's four requirements → where they are met
 
@@ -54,7 +54,7 @@ kloudkart-de03/
 │   ├── 05_place_order.sql        order placement that cannot oversell
 │   ├── 06_reports.sql            Monday report, running totals, low-stock rollup
 │   ├── 07_indexes.sql            four measured indexes
-│   ├── 08_improvement.sql        data_health view
+│   ├── 08_improvement.sql        data_health + reorder_priority
 │   └── measure_performance.sql   before/after measurements
 ├── docs/
 │   ├── data_findings.md          Deliverable 1
@@ -83,12 +83,13 @@ docker exec -w /lab -i kloudkart psql -U postgres -f sql/measure_performance.sql
 
 ```sql
 -- Adwoa, Monday morning
-REFRESH MATERIALIZED VIEW CONCURRENTLY monday_customer_report;   -- ~6 s, readers never blocked
+REFRESH MATERIALIZED VIEW CONCURRENTLY monday_customer_report;   -- ~3 s, readers never blocked
 SELECT * FROM data_health WHERE issue_count > 0;                  -- check before trusting the numbers
 SELECT * FROM monday_customer_report WHERE in_top_100 ORDER BY spend_rank;
 
 -- Operations
 SELECT * FROM low_stock_rollup WHERE low_stock_beneath > 0 ORDER BY path;
+SELECT * FROM reorder_priority WHERE days_of_stock_left <= 14;
 SELECT * FROM record_stock_movement(5391, 20, 'restock', 'supplier delivery 27 Nov');
 SELECT * FROM stock_audit_trail WHERE product_id = 5391 ORDER BY created_at;
 ```

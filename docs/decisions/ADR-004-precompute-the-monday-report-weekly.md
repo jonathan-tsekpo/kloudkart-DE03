@@ -29,7 +29,7 @@ I wrote the report as one query that computes every figure in a single pass over
 ### Alternative C: plain refresh instead of concurrent refresh
 
 - **How it would work:** rebuild the copy with an exclusive lock.
-- **Why it is attractive:** 3–4× faster (0.90 s vs 2.83 s).
+- **Why it is attractive:** about 3× faster (0.90 s vs 2.83 s).
 - **Why rejected:** nobody can read the report while it rebuilds. Concurrent refresh costs more time but never blocks the people waiting for it.
 
 ### Alternative D: more indexes
@@ -41,7 +41,7 @@ I wrote the report as one query that computes every figure in a single pass over
 ## Consequences
 
 - **What this buys:** report read in 5.2 ms; top-100 in 6.5 ms; one customer's running totals 42.9 ms → 0.44 ms; one product's trail 27.0 ms → 0.50 ms.
-- **What this costs:** the report is as old as its last refresh; 2.83 s of database time per weekly refresh; 1,000 order inserts 24.4 ms → 25.4 ms (+4%) for index maintenance.
+- **What this costs:** the report is as old as its last refresh; 2.83 s of database time per weekly refresh; no measurable write cost (6.6 → 5.3 ms for 1,000 inserts).
 - **What it costs the client if I am wrong:** figures refreshed Monday 06:00 miss orders placed after that until the next refresh — fine for a weekly spending review, wrong for anything sold against live stock (stock views are live, not precomputed).
 - **What would make me revisit this:** a need for same-day figures (refresh more often — seconds each time), or refresh time growing towards minutes.
 

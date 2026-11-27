@@ -58,4 +58,4 @@ I report spend as `orders.total_amount` for completed orders only, with statuses
 
 ## What this survives
 
-Live data: once orders flow again, anchor "trailing 12 months" on the current month instead of the latest order. Status values are now enforced, so a new spelling is rejected rather than silently missed by the report.
+Live data: the volume rule already tracks the current month in live use; no change needed. Status values are now enforced, so a new spelling is rejected rather than silently missed by the report.

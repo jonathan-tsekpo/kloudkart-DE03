@@ -1,0 +1,7 @@
+﻿docker : psql: error: sql/verify_03_schema_changes.sql: No such file or directory
+At line:1 char:1
++ docker exec -w /lab -i kloudkart psql -U postgres -f sql/verify_03_sc ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (psql: error: sq...le or directory:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

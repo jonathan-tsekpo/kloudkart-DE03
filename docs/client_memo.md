@@ -19,7 +19,7 @@ Fourteen products had sold 27 more units than existed — proof the overselling 
 
 **The trade-offs.** The Monday report shows figures as of its weekly rebuild: rebuilt Monday at 6 a.m., a 9 a.m. order appears the following week — it can be rebuilt more often, a few seconds each time. During a flash sale, buyers of the same product are served one after another, taking about 2 to 5 seconds for 400 buyers on my laptop. The protection covers orders and stock changes made through the new routines; a hand edit is recorded but not protected.
 
-**Your two suggestions.** Triggers helped — one now records every stock change — but on their own they would not have stopped two simultaneous buyers, because each would still have seen the last unit as available. A bigger server would not have fixed the report: written efficiently, it runs in under two seconds on a laptop. The slowness was the report, not the machine.
+**Your two suggestions.** Triggers helped — one now records every stock change — but on their own they would not have stopped two simultaneous buyers, because each would still have seen the last unit as available. A bigger server would not have fixed the report: written efficiently, it runs in well under a second on a laptop. The slowness was the report, not the machine.
 
 ## What I recommend
 
