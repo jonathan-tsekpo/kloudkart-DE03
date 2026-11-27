@@ -11,9 +11,10 @@
 --   * spend = orders.total_amount of COMPLETED orders only
 --     (line items contain implausible values and NULL prices — diagnosis #4)
 --   * orders whose customer row is missing are kept, as '(unknown customer)'
---   * "trailing 12 months" = the 12 calendar months ending with the month
---     of the latest order in the data (the extract ends Aug 2026; using
---     today's date would show empty recent months)
+--   * "trailing 12 months" = the 12 calendar months ending with the latest
+--     month of normal trading volume (>= 10% of the median month), so stray
+--     orders dated after the extract ends cannot move it (finding F-11);
+--     those orders stay in all-time totals
 --   * running totals use ROWS framing, ordered by order_date then order_id,
 --     so ties on the same timestamp are handled deterministically
 --   * top-100 uses RANK(): customers tied at 100th place are all included
@@ -44,17 +45,32 @@ WINDOW w AS (PARTITION BY o.customer_id
 
 -- 2. Customer level: the Monday report, computed live (one pass over orders)
 CREATE OR REPLACE VIEW monday_customer_report_live AS
-WITH params AS (
-    SELECT date_trunc('month', max(order_date)) AS last_month
+WITH monthly AS (
+    -- completed orders per calendar month, ignoring future dates
+    SELECT date_trunc('month', order_date) AS month, count(*) AS completed_orders
       FROM orders
-     WHERE status = 'completed'      -- anchor on the latest completed sale
+     WHERE status = 'completed'
+       AND order_date <= now()
+     GROUP BY 1
+),
+params AS (
+    -- Anchor: the latest month with normal trading volume — at least 10% of
+    -- a typical (median) month. Stray orders dated after the extract ends
+    -- (finding F-11: a handful in Sep-Oct 2026 and 15 in the future) cannot
+    -- move the window. In live use every month qualifies, so this is simply
+    -- the current month.
+    SELECT max(month) AS last_month
+      FROM monthly
+     WHERE completed_orders >= 0.10 * (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY completed_orders)
+                                         FROM monthly)
 ),
 per_customer AS (
     SELECT o.customer_id,
            p.last_month,
            count(*)                                                       AS order_count,
            sum(o.total_amount)                                            AS total_spent,
-           sum(o.total_amount) FILTER (WHERE o.order_date >= p.last_month - interval '11 months')
+           sum(o.total_amount) FILTER (WHERE o.order_date >= p.last_month - interval '11 months'
+                                         AND o.order_date <  p.last_month + interval '1 month')
                                                                           AS spend_trailing_12m,
            sum(o.total_amount) FILTER (WHERE date_trunc('month', o.order_date) = p.last_month - interval '11 months') AS m01,
            sum(o.total_amount) FILTER (WHERE date_trunc('month', o.order_date) = p.last_month - interval '10 months') AS m02,

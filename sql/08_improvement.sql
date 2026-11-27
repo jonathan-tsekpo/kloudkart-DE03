@@ -14,7 +14,18 @@
 -- =====================================================================
 
 CREATE OR REPLACE VIEW data_health AS
-WITH checks (seq, check_group, check_name, issue_count) AS (
+WITH RECURSIVE reachable AS (     -- categories reachable from the top of the tree
+    SELECT c.category_id, 1 AS depth
+      FROM categories c
+     WHERE c.parent_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM categories p WHERE p.category_id = c.parent_id)
+    UNION ALL
+    SELECT c.category_id, r.depth + 1
+      FROM categories c
+      JOIN reachable r ON c.parent_id = r.category_id
+     WHERE r.depth < 20
+),
+checks (seq, check_group, check_name, issue_count) AS (
     SELECT 1, 'referential', 'order_items -> products: orphan product_id', count(*)
       FROM order_items oi LEFT JOIN products p ON p.product_id = oi.product_id
      WHERE oi.product_id IS NOT NULL AND p.product_id IS NULL
@@ -73,6 +84,13 @@ WITH checks (seq, check_group, check_name, issue_count) AS (
     UNION ALL
     SELECT 16, 'consistency', 'products: stock_quantity <> inventory_log balance', count(*)
       FROM stock_reconciliation
+    UNION ALL
+    SELECT 17, 'domain', 'orders: dated in the future', count(*)
+      FROM orders WHERE order_date > now()
+    UNION ALL
+    SELECT 18, 'referential', 'categories: unreachable from the top (loop in the tree)', count(*)
+      FROM categories c
+     WHERE NOT EXISTS (SELECT 1 FROM reachable r WHERE r.category_id = c.category_id)
 )
 SELECT check_group, check_name, issue_count,
        now() AS checked_at

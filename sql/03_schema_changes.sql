@@ -75,4 +75,17 @@ ALTER TABLE orders
   ADD CONSTRAINT orders_status_valid
   CHECK (status IN ('completed','pending','shipped','refunded','cancelled'));
 
+-- ---------------------------------------------------------------------
+-- 4. Category loop (diagnosis finding F-12).
+--    'Seasonal Promotions' (9001) and 'Promotions' (9002) each named the
+--    other as parent, so neither was reachable from the top of the tree
+--    and their products vanished from the low-stock rollup.
+--    Decision: Promotions becomes top-level; Seasonal Promotions stays
+--    beneath it (the natural reading of the names).
+-- ---------------------------------------------------------------------
+UPDATE categories
+   SET parent_id = NULL
+ WHERE category_id = 9002
+   AND parent_id   = 9001;
+
 COMMIT;

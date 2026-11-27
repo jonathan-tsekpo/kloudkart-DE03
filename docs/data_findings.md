@@ -4,7 +4,7 @@
 
 I reviewed the schema for missing constraints, ran 22 integrity checks (`sql/01_integrity_checks.sql`), and measured how the findings affect Kloud Kart's business figures (`sql/02_costing_queries.sql`). All checks used a fresh load of the supplied extract. Findings are ranked by business risk, not by the number of affected rows.
 
-The two highest-risk findings are **negative stock** and **inconsistent order-status values**. Fourteen products had negative balances, representing 27 units sold despite being unavailable—a sign that overselling has occurred and could worsen during flash sales. Separately, 15 status spellings mean a report filtering for `"completed"` captures only about 20% of completed-order spend, understating it by 273.1 million. Both issues have been addressed in this engagement. Stock balances still disagree with their movement histories for 144 products and require a physical count. This report documents ten findings and explains three apparent issues that are expected behavior.
+The two highest-risk findings are **negative stock** and **inconsistent order-status values**. Fourteen products had negative balances, representing 27 units sold despite being unavailable—a sign that overselling has occurred and could worsen during flash sales. Separately, 15 status spellings mean a report filtering for `"completed"` captures only about 20% of completed-order spend, understating it by 273.1 million. Both issues have been addressed in this engagement. Stock balances still disagree with their movement histories for 144 products and require a physical count. This report documents twelve findings and explains three apparent issues that are expected behavior. Two further faults (F-11, F-12) were found by the verification checks after the initial diagnosis.
 
 **Why negative stock ranks above status issues, despite affecting fewer rows:** Status errors can distort a report, but the report can be corrected. Overselling during a flash sale affects customers directly and may lead to cancellations, refunds, and negative reviews. The negative balances also had to be resolved before the database could enforce a safeguard against stock falling below zero.
 
@@ -47,14 +47,14 @@ The two highest-risk findings are **negative stock** and **inconsistent order-st
 - **Action taken:** added a trigger to record future stock changes with a reason (ADR-003) and created `stock_reconciliation` to identify disagreements.
 - **Residual risk:** historical balances remain unverified until a physical count is used to reconcile both records.
 
-### F-04: Order totals disagree with line values — Severity: Medium
+### F-04: Order totals disagree with line values — Severity: High
 
 - **What it is:** order value is stored in both the order header and its item lines, but no constraint keeps the two totals consistent. `unit_price` can also be NULL.
 - **How I detected it:** compared each order's header total with the sum of its line values (checks 15, 19, 20; costing 06–08).
 - **Scale:** 2,398 orders (1.5%) have mismatched totals; 148 lines across 147 orders have no unit price.
-- **Business impact:** header totals are lower by a net 3,477,551.62. Some individual line values appear implausible; for example, order 583621 has a header total of 87.35 and a line total of 873,412.65. Over the trailing 12 months, the net difference is −62,928.42 across 179 orders. Orders containing unpriced lines total 742,179.85; 455,904.42 relates to completed orders, and 12 of those orders fall within the reporting window. The Monday report is minimally affected because it uses header totals.
+- **Effect on the client's number:** net −3,477,551.62 across all time (headers lower than lines), and almost all of it falls inside the Monday report's window (Sep 2025 – Aug 2026): 2,365 of the 2,398 mismatches, net −3,265,269.99, and 146 of the 147 orders with a missing price. The largest gaps are implausible lines (order 583621: header 87.35, line 873,412.65), which is why the report uses header totals — but wherever a header is wrong, that order's spend is wrong in the report, up to 3.27M net within the window.
 - **Action taken:** the report uses order-header totals for spend (ADR-006).
-- **Residual risk:** any order with an incorrect header total and correct line values will still be misstated.
+- **Residual risk:** where a header is wrong and its lines right, that order is misstated in the report; settling which is right needs payment records. My first costing run understated the in-window effect (179 orders, −62,928) because orders dated after the extract ends (F-11) pushed its window past the real data; the figures above are corrected.
 
 ### F-05: Duplicate customer rows — Severity: Medium
 
@@ -110,6 +110,24 @@ The two highest-risk findings are **negative stock** and **inconsistent order-st
 - **Action taken:** documented the limitation; no schema change was made.
 - **Residual risk:** if systems in other time zones write orders, reports may assign orders to the wrong day or month.
 
+### F-11: Orders dated after the extract ends — Severity: Medium
+
+- **What it is:** no CHECK prevents `order_date` from being in the future, and nothing prevents mistyped years.
+- **How I detected it:** the report-window check in `verify_06_reports.sql` ended in August 2027; a month-by-month count showed normal trading ended in August 2026 (36,357 orders), with only stray orders after it.
+- **Scale:** 24 orders are dated after August 2026: 15 in the future (4 Dec 2026–20 Aug 2027) and 9 in September–November 2026. Seventeen are completed, worth 43,748.26.
+- **Effect on the client's number:** a "last 12 months" figure anchored on the latest order extends beyond the period with normal trading, leaving recent monthly columns empty. It also distorted the first costing run: F-04's in-window share appeared much smaller than it is.
+- **What I did about it:** the report window now ends at the latest month with normal trading volume (at least 10% of a typical month), so stray dates cannot move it. The 24 orders remain in all-time totals, and `data_health` flags orders dated in the future.
+- **Residual risk:** the true dates are unknown and are probably year typos, so these orders appear in no monthly column.
+
+### F-12: Loop in the category tree — Severity: Medium
+
+- **What it is:** no foreign key or loop check on `categories.parent_id`; Seasonal Promotions (9001) and Promotions (9002) each named the other as parent.
+- **How I detected it:** the rollup double-count test in `verify_06_reports.sql` gave 1,930 against a plain count of 1,933; a reachability query found the two unreachable categories.
+- **Scale:** 2 categories, 6 products, 3 of them low stock.
+- **Effect on the client's number:** those 3 low-stock products were silently missing from the low-stock rollup — no error, just a smaller number.
+- **What I did about it:** made Promotions top-level with Seasonal Promotions beneath it (`03_schema_changes.sql`, section 4); `data_health` now reports any category unreachable from the top.
+- **Residual risk:** a new loop can still be created; it would show in `data_health` the same Monday.
+
 ## Apparent issues that are expected behavior
 
 | Apparent problem | Why it looks wrong | Why it is actually fine |
@@ -118,7 +136,7 @@ The two highest-risk findings are **negative stock** and **inconsistent order-st
 | Line `unit_price` differs from the product's current price | The "same" price appears twice | Prices change over time; the line records the price actually paid |
 | Stock-take movements of 0 | A movement that moves nothing | A count that confirmed the stock; only the missing note is a weakness (F-03) |
 
-Additional checks found no order lines referencing missing products, products in missing categories, NULL customer IDs, NULL or non-positive prices, NULL stock values, zero/negative/NULL quantities, blank emails, orders without lines, or loops in the category tree.
+Additional checks found no order lines referencing missing products, products in missing categories, NULL customer IDs, NULL or non-positive prices, NULL stock values, zero/negative/NULL quantities, blank emails, or orders without lines.
 
 ## Could not verify
 
