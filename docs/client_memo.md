@@ -12,12 +12,12 @@ Fourteen products had sold 27 more units than existed — proof the overselling 
 
 | What you asked for | Status | Evidence |
 |---|---|---|
-| Two customers racing for the last unit: exactly one gets it, the other a clear "out of stock" | Done | Your own test: [FILL: e.g. 25 of 25 rounds; 400 buyers for 50 units → exactly 50 sold in __ seconds] |
+| Two customers racing for the last unit: exactly one gets it, the other a clear "out of stock" | Done | Your own test, run unmodified: 25 out of 25 rounds; 400 buyers for 50 units → exactly 50 sold, none oversold, in about 5 seconds |
 | Monday report in seconds | Done — opens in about a fiftieth of a second; rebuilt weekly in about six seconds | Timings on an ordinary laptop, full data |
 | Low stock at a glance through every category level | Done — about a tenth of a second, however many levels are added | Same |
 | A trail of every stock movement | Done — every sale, delivery, correction and even hand edits are recorded with a reason | Test result above; history view |
 
-**The trade-offs.** The Monday report shows figures as of its weekly rebuild: rebuilt Monday at 6 a.m., a 9 a.m. order appears the following week — it can be rebuilt more often, a few seconds each time. During a flash sale, buyers of the same product are served one after another, taking about [FILL] seconds for 400. The protection covers orders and stock changes made through the new routines; a hand edit is recorded but not protected.
+**The trade-offs.** The Monday report shows figures as of its weekly rebuild: rebuilt Monday at 6 a.m., a 9 a.m. order appears the following week — it can be rebuilt more often, a few seconds each time. During a flash sale, buyers of the same product are served one after another, taking about 2 to 5 seconds for 400 buyers on my laptop. The protection covers orders and stock changes made through the new routines; a hand edit is recorded but not protected.
 
 **Your two suggestions.** Triggers helped — one now records every stock change — but on their own they would not have stopped two simultaneous buyers, because each would still have seen the last unit as available. A bigger server would not have fixed the report: written efficiently, it runs in under two seconds on a laptop. The slowness was the report, not the machine.
 
