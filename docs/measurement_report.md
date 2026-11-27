@@ -20,7 +20,7 @@ From the brief: the Monday customer-spending report "in seconds on an ordinary l
 | Monday report, computed live (with index) | 1 | 1,733.7 ms | 1,733.7 ms | 1,733.7 ms | Yes |
 | Low-stock rollup, whole tree | 1 | 120.2 ms | 120.2 ms | 120.2 ms | Yes |
 | Weekly refresh, concurrent (readers not blocked) | 1 | 5,744 ms | 5,744 ms | 5,744 ms | n/a (runs before Adwoa starts) |
-| Flash sale: 400 buyers, 50 units (`race_test.py` Test 2) | [FILL] | [FILL] | — | — | Exactly 50 sold: [FILL] |
+| Flash sale: 400 buyers, 50 units (`race_test.py` Test 2) | 3 | 4.88 s | — | 12.69 s (cold start) | Yes — exactly 50 sold, 0 errors, every run |
 
 ## Before / after
 
